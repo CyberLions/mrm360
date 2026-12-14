@@ -1023,6 +1023,15 @@ export class EventManager {
           }
         });
 
+        if (targetTeam.wiretapTeamId) {
+          try {
+            const wiretapService = (await import('@/services/wiretapServiceFactory')).WiretapServiceFactory.createServiceFromEnv();
+            await wiretapService.addTeamMemberByEmail(targetTeam.wiretapTeamId, user.email);
+          } catch (wtErr) {
+            logger.warn('Failed to add user to Wiretap team on check-in', { email: user.email, wiretapTeamId: targetTeam.wiretapTeamId, error: wtErr instanceof Error ? wtErr.message : 'Unknown error' });
+          }
+        }
+
         usersAssigned++;
         logger.info(`Assigned user ${user.email} to team ${targetTeam.teamNumber} (${targetTeam.members.length + 1}/${membersPerTeam})`);
       }

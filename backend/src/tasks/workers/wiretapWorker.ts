@@ -348,18 +348,14 @@ async function autoAssignUsers(event: any, membersPerTeam: number, wiretapServic
     // Update the team's member count for next iteration
     targetTeam.members.push({ userId: user.id, email: user.email });
 
-    // Add user to wiretap workshop if available (using optimistic assignment)
-    if (event.wiretapWorkshopId && wiretapService) {
+    // Wiretap membership is per team (PUT /api/workshops ignores a users list)
+    if (targetTeam.wiretapTeamId && wiretapService) {
       try {
-        logger.info(`Adding user to Wiretap workshop`, { 
-          email: user.email, 
-          wiretapWorkshopId: event.wiretapWorkshopId 
-        });
-        await wiretapService.addUsersToProjectByEmail(event.wiretapWorkshopId, [user.email]);
+        await wiretapService.addTeamMemberByEmail(targetTeam.wiretapTeamId, user.email);
         results.wiretapSyncs++;
-        logger.info(`Successfully added user to Wiretap workshop`, { email: user.email });
+        logger.info(`Added user to Wiretap team`, { email: user.email, wiretapTeamId: targetTeam.wiretapTeamId });
       } catch (error) {
-        logger.warn('Failed to add user to wiretap workshop', { email: user.email, error });
+        logger.warn('Failed to add user to Wiretap team', { email: user.email, wiretapTeamId: targetTeam.wiretapTeamId, error });
       }
     }
 
@@ -528,9 +524,21 @@ async function syncExistingWiretapTeams(event: any, wiretapService: any, results
       const existingTeam = existingTeams.find(team => team.teamNumber === teamNumber);
       
       if (existingTeam) {
-        logger.info(`Team ${teamNumber} already exists in MRM`, { 
-          mrmTeamId: existingTeam.id
-        });
+        // Teams created in MRM (check-in auto-assign, manual create) have no wiretapTeamId;
+        // link them here or their members are never pushed to Wiretap.
+        if (existingTeam.wiretapTeamId !== wiretapTeam.id) {
+          await prisma.eventTeam.update({
+            where: { id: existingTeam.id },
+            data: { wiretapTeamId: wiretapTeam.id }
+          });
+          const inMemoryTeam = event.eventTeams.find((t: any) => t.id === existingTeam.id);
+          if (inMemoryTeam) inMemoryTeam.wiretapTeamId = wiretapTeam.id;
+          teamsSynced++;
+          logger.info(`Linked MRM team ${teamNumber} to Wiretap team`, {
+            mrmTeamId: existingTeam.id,
+            wiretapTeamId: wiretapTeam.id
+          });
+        }
         continue;
       }
 
