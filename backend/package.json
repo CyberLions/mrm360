@@ -39,7 +39,7 @@
   "dependencies": {
     "@casl/ability": "^6.0.0",
     "@nextcloud/auth": "^2.5.2",
-    "@nextcloud/axios": "^1.8.0",
+    "@nextcloud/axios": "^2.6.0",
     "@prisma/client": "^5.0.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^5.0.0",
