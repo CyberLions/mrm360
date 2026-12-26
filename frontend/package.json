@@ -15,7 +15,7 @@
     "@heroicons/vue": "^2.0.18",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
-    "axios": "^1.6.0",
+    "axios": "^1.22.0",
     "date-fns": "^2.30.0",
     "pinia": "^2.1.7",
     "qrcode": "^1.5.4",
